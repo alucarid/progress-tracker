@@ -10,7 +10,6 @@
 
   <title>Well Wishers' Wishes</title>
 
-  <!-- Charting and CSV parsing libraries -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
@@ -48,8 +47,6 @@
       padding: 48px 0 60px;
     }
 
-    /* Header */
-
     header {
       margin-bottom: 30px;
     }
@@ -70,8 +67,6 @@
       margin: 0;
       font-weight: 750;
     }
-
-    /* Chart panel */
 
     .chart-panel {
       background: var(--surface);
@@ -98,8 +93,6 @@
       height: 480px;
     }
 
-    /* Status messages */
-
     .status {
       padding: 15px 18px;
       border-radius: 10px;
@@ -124,8 +117,6 @@
       font-size: 0.78rem;
       margin-top: 25px;
     }
-
-    /* Mobile layout */
 
     @media (max-width: 650px) {
       .page {
@@ -183,21 +174,18 @@
   </main>
 
 <script>
+
 /* ============================================================
    CONFIGURATION
    ============================================================ */
 
-// Paste the published Google Sheets CSV URL here.
-const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT4iNJsJrgRh_JtqIBnTLPQXUPS0d15rAbZDF3QHX7iYZd6Oe7aBMdt7faX1ZRL3x9tbD0R7H05Ahaj/pub?gid=1922078669&single=true&output=csv";
+const SHEET_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vT4iNJsJrgRh_JtqIBnTLPQXUPS0d15rAbZDF3QHX7iYZd6Oe7aBMdt7faX1ZRL3x9tbD0R7H05Ahaj/pub?gid=1922078669&single=true&output=csv";
 
-// Year being tracked.
 const YEAR = 2026;
 
-// Date format for ambiguous numeric dates.
-// Use "DMY" for DD/MM/YYYY (UK) or "MDY" for MM/DD/YYYY.
 const DATE_ORDER = "DMY";
 
-// Refresh the cached copy of the CSV on each visit.
 const CACHE_BUST = true;
 
 
@@ -205,8 +193,6 @@ const CACHE_BUST = true;
    COLOUR PALETTE
    ============================================================ */
 
-// A selection of complementary colours.
-// Each goal receives its own colour.
 const COLOURS = [
   "#4776A8", // Muted blue
   "#D17A55", // Terracotta
@@ -225,7 +211,6 @@ function getColour(index) {
     return COLOURS[index];
   }
 
-  // Generate additional colours if there are more than ten goals.
   return `hsl(${(index * 137.5) % 360}, 48%, 45%)`;
 }
 
@@ -256,20 +241,17 @@ function parseNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
-// Parse dates without relying on the browser's local timezone.
 function parseDate(value) {
   if (!value) return null;
 
   const s = String(value).trim();
 
-  // ISO format: YYYY-MM-DD
   let match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
 
   if (match) {
     return makeUTCDate(+match[1], +match[2], +match[3]);
   }
 
-  // Numeric format: DD/MM/YYYY or MM/DD/YYYY
   match = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
 
   if (match) {
@@ -296,7 +278,6 @@ function parseDate(value) {
     return makeUTCDate(year, month, day);
   }
 
-  // Fallback for dates such as "Jan 1, 2026".
   const parsed = new Date(s);
 
   if (!Number.isNaN(parsed.getTime())) {
@@ -313,7 +294,6 @@ function parseDate(value) {
 function makeUTCDate(year, month, day) {
   const date = new Date(Date.UTC(year, month - 1, day));
 
-  // Reject invalid dates rather than silently correcting them.
   if (
     date.getUTCFullYear() !== year ||
     date.getUTCMonth() !== month - 1 ||
@@ -370,15 +350,12 @@ function parseSpreadsheet(csv) {
 
   const goals = [];
 
-  // Find each date column and its corresponding value column.
-  // Empty columns between pairs are deliberately ignored.
   for (let c = 0; c < headers.length; c++) {
 
     const header = headers[c];
 
     if (!/\bdate\b/i.test(header)) continue;
 
-    // Find the next non-empty column.
     let valueColumn = c + 1;
 
     while (
@@ -390,7 +367,6 @@ function parseSpreadsheet(csv) {
 
     if (valueColumn >= headers.length) continue;
 
-    // Avoid accidentally pairing two date columns.
     if (/\bdate\b/i.test(headers[valueColumn])) continue;
 
     const name = header
@@ -408,7 +384,6 @@ function parseSpreadsheet(csv) {
 
       if (!dateCell || value === null) return;
 
-      // The special Goal row defines the target.
       if (/^goal$/i.test(dateCell)) {
         target = value;
         return;
@@ -417,10 +392,8 @@ function parseSpreadsheet(csv) {
       const date = parseDate(dateCell);
       if (!date) return;
 
-      // Only include measurements from the selected year.
       if (date.getUTCFullYear() !== YEAR) return;
 
-      // If a date appears more than once, use the last entry.
       measurements.set(dateKey(date), value);
     });
 
@@ -478,7 +451,6 @@ function createDatasets(goals, dates) {
 
     const baselineIndex = dates.indexOf(goal.baselineDate);
 
-    // Actual recorded progress.
     const actual = dates.map(date => {
 
       if (!goal.measurements.has(date)) return null;
@@ -504,7 +476,6 @@ function createDatasets(goals, dates) {
       spanGaps: true
     });
 
-    // Individual linear trajectory to 100%.
     const trajectory = dates.map((date, i) => {
 
       if (i < baselineIndex) return null;
@@ -572,22 +543,50 @@ function renderChart(goals) {
       plugins: {
 
         legend: {
+
           position: "right",
 
           labels: {
-            usePointStyle: true,
-            pointStyle: "line",
-            boxWidth: 28,
-            boxHeight: 8,
-            padding: 16,
+
+            usePointStyle: false,
+            boxWidth: 32,
+            boxHeight: 12,
+            padding: 18,
             color: "#526078",
+
             font: {
               size: 12
             },
 
-            // Hide target trajectories from the legend.
-            filter: item =>
-              !item.text.endsWith("— target")
+            // Explicitly draw a coloured line for every goal.
+            // This ensures the legend samples match the chart.
+            generateLabels: chart => {
+
+              return chart.data.datasets
+                .map((dataset, index) => ({
+
+                  text: dataset.label,
+
+                  fillStyle: "transparent",
+
+                  strokeStyle: dataset.borderColor,
+
+                  lineWidth: 3,
+
+                  lineDash: [],
+
+                  hidden: !chart.isDatasetVisible(index),
+
+                  datasetIndex: index,
+
+                  pointStyle: "line"
+                }))
+
+                // Hide the dotted target trajectories.
+                .filter(item =>
+                  !item.text.endsWith("— target")
+                );
+            }
           }
         },
 
@@ -645,8 +644,7 @@ function renderChart(goals) {
               if (!date) return "";
 
               // Label the first day of each month.
-              // December 1 is labelled normally; December 31
-              // is deliberately not given another December label.
+              // December is therefore displayed only once.
               if (date.endsWith("-01")) {
                 return new Date(
                   date + "T00:00:00Z"
@@ -675,7 +673,6 @@ function renderChart(goals) {
 
           grid: {
 
-            // Make the zero line more prominent.
             color: context =>
               context.tick.value === 0
                 ? "#8b96a8"
@@ -704,7 +701,6 @@ function renderChart(goals) {
 
 async function initialise() {
 
-  // Update the chart heading to match the selected year.
   document.querySelector(".panel-header h2").textContent =
     `Goal progress ${YEAR}`;
 
