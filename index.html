@@ -1,0 +1,874 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="Track progress towards personal goals throughout the year.">
+
+  <title>Goal Progress</title>
+
+  <!-- Charting and CSV parsing libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    :root {
+      --background: #f5f7fb;
+      --surface: #ffffff;
+      --text: #172033;
+      --muted: #718096;
+      --border: #e8edf4;
+      --accent: #536dfe;
+      --success: #159b76;
+      --danger: #c24141;
+      --shadow: 0 8px 30px rgba(31, 45, 75, 0.055);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family:
+        Inter, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 48px 0 60px;
+    }
+
+    /* Header */
+
+    header {
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 9px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      letter-spacing: -0.045em;
+      line-height: 1.15;
+      margin: 0 0 10px;
+      font-weight: 750;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    /* Summary cards */
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+
+    .summary-value {
+      font-size: 1.8rem;
+      font-weight: 750;
+      letter-spacing: -0.04em;
+      line-height: 1.2;
+    }
+
+    .summary-note {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 5px;
+    }
+
+    /* Chart panel */
+
+    .chart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 26px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+
+    .panel-description {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 0;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 460px;
+    }
+
+    /* Status messages */
+
+    .status {
+      padding: 15px 18px;
+      border-radius: 10px;
+      background: #eef2ff;
+      color: #4055b5;
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+
+    .status.error {
+      background: #fff0f0;
+      color: var(--danger);
+    }
+
+    .status:empty {
+      display: none;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 25px;
+    }
+
+    /* Mobile layout */
+
+    @media (max-width: 650px) {
+      .page {
+        width: calc(100% - 28px);
+        padding-top: 32px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .summary-card {
+        padding: 15px;
+      }
+
+      .summary-value {
+        font-size: 1.5rem;
+      }
+
+      .chart-panel {
+        padding: 17px 12px;
+      }
+
+      .panel-header {
+        padding: 0 5px;
+      }
+
+      .chart-wrapper {
+        height: 370px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .summary {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="page">
+
+    <header>
+      <div class="eyebrow">Annual goals</div>
+      <h1>Well Wishes and Wants</h1>
+      <p class="subtitle" id="subtitle">
+        Progress towards our goals
+      </p>
+    </header>
+
+    <div id="status" class="status">
+      Loading spreadsheet data...
+    </div>
+
+    <section class="summary" aria-label="Progress summary">
+
+      <div class="summary-card">
+        <div class="summary-label">Goals tracked</div>
+        <div class="summary-value" id="goal-count">—</div>
+        <div class="summary-note">Individual goals</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-label">Average progress</div>
+        <div class="summary-value" id="average-progress">—</div>
+        <div class="summary-note">Across all tracked goals</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-label">Last updated</div>
+        <div class="summary-value" id="last-updated"
+             style="font-size: 1.25rem;">—</div>
+        <div class="summary-note">Latest recorded measurement</div>
+      </div>
+
+    </section>
+
+    <section class="chart-panel">
+
+      <div class="panel-header">
+        <div>
+          <h2>Progress towards goals (%)</h2>
+          <p class="panel-description">
+            Solid lines show actual progress. Dotted lines show the target trajectory.
+          </p>
+        </div>
+      </div>
+
+      <div class="chart-wrapper">
+        <canvas id="chart"
+                role="img"
+                aria-label="Line chart showing progress towards annual goals">
+        </canvas>
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      Data is retrieved automatically from the linked spreadsheet.
+    </footer>
+
+  </main>
+
+<script>
+/* ============================================================
+   CONFIGURATION
+   ============================================================ */
+
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT4iNJsJrgRh_JtqIBnTLPQXUPS0d15rAbZDF3QHX7iYZd6Oe7aBMdt7faX1ZRL3x9tbD0R7H05Ahaj/pub?gid=1922078669&single=true&output=csv";
+
+// Year being tracked.
+const YEAR = 2026;
+
+// Date format for ambiguous numeric dates.
+// Use "DMY" for DD/MM/YYYY (UK) or "MDY" for MM/DD/YYYY.
+const DATE_ORDER = "DMY";
+
+// Refresh the browser's cached copy of the CSV on each visit.
+const CACHE_BUST = true;
+
+
+/* ============================================================
+   GENERAL UTILITIES
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+
+function showStatus(message, isError = false) {
+  const element = $("status");
+  element.textContent = message;
+  element.classList.toggle("error", isError);
+}
+
+function parseNumber(value) {
+  if (value === null || value === undefined) return null;
+
+  const cleaned = String(value)
+    .trim()
+    .replace(/,/g, "")
+    .replace(/%$/, "");
+
+  if (cleaned === "") return null;
+
+  const number = Number(cleaned);
+  return Number.isFinite(number) ? number : null;
+}
+
+// Parse dates without relying on the browser's local timezone.
+function parseDate(value) {
+  if (!value) return null;
+
+  const s = String(value).trim();
+
+  // ISO format: YYYY-MM-DD
+  let match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+
+  if (match) {
+    return makeUTCDate(+match[1], +match[2], +match[3]);
+  }
+
+  // Numeric format: DD/MM/YYYY or MM/DD/YYYY
+  match = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+
+  if (match) {
+    let first = +match[1];
+    let second = +match[2];
+    const year = +match[3];
+
+    let day, month;
+
+    if (first > 12) {
+      day = first;
+      month = second;
+    } else if (second > 12) {
+      month = first;
+      day = second;
+    } else if (DATE_ORDER === "DMY") {
+      day = first;
+      month = second;
+    } else {
+      month = first;
+      day = second;
+    }
+
+    return makeUTCDate(year, month, day);
+  }
+
+  // Fallback for dates such as "Jan 1, 2026".
+  const parsed = new Date(s);
+
+  if (!Number.isNaN(parsed.getTime())) {
+    return makeUTCDate(
+      parsed.getFullYear(),
+      parsed.getMonth() + 1,
+      parsed.getDate()
+    );
+  }
+
+  return null;
+}
+
+function makeUTCDate(year, month, day) {
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  // Reject invalid dates rather than silently correcting them.
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function dateKey(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function formatDate(dateString) {
+  if (!dateString) return "—";
+
+  const date = parseDate(dateString);
+  if (!date) return dateString;
+
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+  });
+}
+
+
+/* ============================================================
+   SPREADSHEET PARSING
+   ============================================================ */
+
+function parseSpreadsheet(csv) {
+
+  // Papa Parse correctly handles quoted cells, commas,
+  // embedded line breaks and other CSV formatting.
+  const result = Papa.parse(csv, {
+    skipEmptyLines: "greedy"
+  });
+
+  if (result.errors.length > 0) {
+    console.warn("CSV parsing warnings:", result.errors);
+  }
+
+  const rows = result.data;
+
+  if (rows.length < 2) {
+    throw new Error("The spreadsheet appears to be empty.");
+  }
+
+  const headers = rows[0].map(h => String(h ?? "").trim());
+
+  const body = rows.slice(1);
+
+  const goals = [];
+
+  // Find each date column and its corresponding value column.
+  // Empty columns between pairs are deliberately ignored.
+  for (let c = 0; c < headers.length; c++) {
+
+    const header = headers[c];
+
+    if (!/\bdate\b/i.test(header)) continue;
+
+    // Find the next non-empty column.
+    let valueColumn = c + 1;
+
+    while (
+      valueColumn < headers.length &&
+      headers[valueColumn] === ""
+    ) {
+      valueColumn++;
+    }
+
+    if (valueColumn >= headers.length) continue;
+
+    // Avoid accidentally pairing two date columns.
+    if (/\bdate\b/i.test(headers[valueColumn])) continue;
+
+    const name = header
+      .replace(/\bdate\b/ig, "")
+      .replace(/[-_:]+/g, " ")
+      .trim() || headers[valueColumn] || "Goal";
+
+    let target = null;
+    const measurements = new Map();
+
+    body.forEach(row => {
+
+      const dateCell = String(row[c] ?? "").trim();
+      const value = parseNumber(row[valueColumn]);
+
+      if (!dateCell || value === null) return;
+
+      // The special Goal row defines the target.
+      if (/^goal$/i.test(dateCell)) {
+        target = value;
+        return;
+      }
+
+      const date = parseDate(dateCell);
+      if (!date) return;
+
+      // Only include measurements from the selected year.
+      if (date.getUTCFullYear() !== YEAR) return;
+
+      // If a date appears more than once, use the last entry.
+      measurements.set(dateKey(date), value);
+    });
+
+    if (target === null || measurements.size === 0) continue;
+
+    const sorted = [...measurements.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]));
+
+    const baselineDate = sorted[0][0];
+    const baseline = sorted[0][1];
+
+    if (target === baseline) continue;
+
+    goals.push({
+      name,
+      target,
+      baseline,
+      baselineDate,
+      measurements: new Map(sorted)
+    });
+  }
+
+  return goals;
+}
+
+
+/* ============================================================
+   PROGRESS CALCULATIONS
+   ============================================================ */
+
+function calculateProgress(value, baseline, target) {
+  return ((value - baseline) / (target - baseline)) * 100;
+}
+
+function generateDates(year) {
+  const dates = [];
+
+  const start = Date.UTC(year, 0, 1);
+  const end = Date.UTC(year + 1, 0, 1);
+
+  for (let t = start; t < end; t += 86400000) {
+    dates.push(new Date(t).toISOString().slice(0, 10));
+  }
+
+  return dates;
+}
+
+function createDatasets(goals, dates) {
+
+  const datasets = [];
+
+  goals.forEach((goal, index) => {
+
+    // Give each goal its own consistent colour.
+    const colour = `hsl(${(index * 67 + 225) % 360}, 65%, 48%)`;
+
+    const baselineIndex = dates.indexOf(goal.baselineDate);
+
+    // Actual recorded progress.
+    const actual = dates.map(date => {
+
+      if (!goal.measurements.has(date)) return null;
+
+      return calculateProgress(
+        goal.measurements.get(date),
+        goal.baseline,
+        goal.target
+      );
+    });
+
+    datasets.push({
+      label: goal.name,
+      data: actual,
+      borderColor: colour,
+      backgroundColor: colour,
+      borderWidth: 2.5,
+      pointRadius: 3,
+      pointHoverRadius: 6,
+      pointBackgroundColor: colour,
+      pointBorderWidth: 0,
+      tension: 0.2,
+      spanGaps: true
+    });
+
+    // Individual linear trajectory to 100%.
+    const trajectory = dates.map((date, i) => {
+
+      if (i < baselineIndex) return null;
+
+      const totalDays = dates.length - 1 - baselineIndex;
+
+      if (totalDays <= 0) return 100;
+
+      return ((i - baselineIndex) / totalDays) * 100;
+    });
+
+    datasets.push({
+      label: goal.name + " — target",
+      data: trajectory,
+      borderColor: colour,
+      backgroundColor: colour,
+      borderWidth: 1.7,
+      borderDash: [5, 6],
+      pointRadius: 0,
+      pointHoverRadius: 0,
+      tension: 0,
+      spanGaps: false
+    });
+  });
+
+  return datasets;
+}
+
+
+/* ============================================================
+   SUMMARY STATISTICS
+   ============================================================ */
+
+function updateSummary(goals) {
+
+  $("goal-count").textContent = goals.length;
+
+  if (goals.length === 0) {
+    $("average-progress").textContent = "—";
+    $("last-updated").textContent = "—";
+    return;
+  }
+
+  const latestProgress = goals.map(goal => {
+
+    const entries = [...goal.measurements.entries()];
+    const latest = entries[entries.length - 1];
+
+    return {
+      date: latest[0],
+      progress: calculateProgress(
+        latest[1],
+        goal.baseline,
+        goal.target
+      )
+    };
+  });
+
+  const average =
+    latestProgress.reduce((sum, item) => sum + item.progress, 0)
+    / latestProgress.length;
+
+  $("average-progress").textContent =
+    average.toFixed(1) + "%";
+
+  const latestDate = latestProgress
+    .map(item => item.date)
+    .sort()
+    .at(-1);
+
+  $("last-updated").textContent = formatDate(latestDate);
+}
+
+
+/* ============================================================
+   CHART
+   ============================================================ */
+
+function renderChart(goals) {
+
+  const dates = generateDates(YEAR);
+  const datasets = createDatasets(goals, dates);
+
+  const ctx = $("chart").getContext("2d");
+
+  new Chart(ctx, {
+
+    type: "line",
+
+    data: {
+      labels: dates,
+      datasets
+    },
+
+    options: {
+
+      responsive: true,
+      maintainAspectRatio: false,
+
+      interaction: {
+        mode: "nearest",
+        intersect: false,
+        axis: "x"
+      },
+
+      animation: {
+        duration: 500
+      },
+
+      plugins: {
+
+        legend: {
+          position: "bottom",
+
+          labels: {
+            usePointStyle: true,
+            pointStyle: "line",
+            boxWidth: 24,
+            boxHeight: 8,
+            padding: 18,
+            color: "#526078",
+            font: {
+              size: 12
+            },
+
+            // Hide target trajectories from the legend.
+            filter: item =>
+              !item.text.endsWith("— target")
+          }
+        },
+
+        tooltip: {
+
+          backgroundColor: "#172033",
+          padding: 12,
+          cornerRadius: 9,
+          displayColors: true,
+
+          callbacks: {
+
+            title: items => {
+              if (!items.length) return "";
+
+              return formatDate(
+                items[0].label
+              );
+            },
+
+            label: context => {
+
+              const value = context.parsed.y;
+
+              if (value === null) return "";
+
+              const isTarget =
+                context.dataset.label.endsWith("— target");
+
+              const name = context.dataset.label
+                .replace(" — target", "");
+
+              return ` ${name}${isTarget ? " (target)" : ""}: ${value.toFixed(1)}%`;
+            }
+          }
+        }
+      },
+
+      scales: {
+
+        x: {
+
+          grid: {
+            display: false
+          },
+
+          ticks: {
+
+            color: "#8591a5",
+            maxRotation: 0,
+            autoSkip: false,
+
+            callback: (value, index) => {
+
+              const date = dates[index];
+
+              if (!date) return "";
+
+              const monthStart =
+                date.endsWith("-01");
+
+              const yearEnd =
+                date === `${YEAR}-12-31`;
+
+              if (monthStart || yearEnd) {
+                return new Date(
+                  date + "T00:00:00Z"
+                ).toLocaleDateString("en-GB", {
+                  month: "short",
+                  timeZone: "UTC"
+                });
+              }
+
+              return "";
+            }
+          }
+        },
+
+        y: {
+
+          title: {
+            display: true,
+            text: "Progress (%)",
+            color: "#718096",
+            font: {
+              size: 12,
+              weight: "600"
+            }
+          },
+
+          grid: {
+            color: "#edf0f5"
+          },
+
+          ticks: {
+            color: "#8591a5",
+            callback: value => value + "%"
+          }
+        }
+      }
+    }
+  });
+}
+
+
+/* ============================================================
+   INITIALISE
+   ============================================================ */
+
+async function initialise() {
+
+  $("subtitle").textContent =
+    `Our progress towards our ${YEAR} goals`;
+
+  if (
+    !SHEET_URL ||
+    SHEET_URL === "PASTE_YOUR_CSV_URL_HERE"
+  ) {
+    throw new Error(
+      "Please add your published spreadsheet CSV URL to the configuration."
+    );
+  }
+
+  const url = CACHE_BUST
+    ? SHEET_URL + (SHEET_URL.includes("?") ? "&" : "?") + "t=" + Date.now()
+    : SHEET_URL;
+
+  const response = await fetch(url, {
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Could not retrieve spreadsheet (HTTP ${response.status}).`
+    );
+  }
+
+  const csv = await response.text();
+
+  const goals = parseSpreadsheet(csv);
+
+  if (goals.length === 0) {
+    throw new Error(
+      "No valid goals found. Please check the spreadsheet headers, dates and Goal rows."
+    );
+  }
+
+  updateSummary(goals);
+  renderChart(goals);
+
+  showStatus("");
+}
+
+initialise().catch(error => {
+  console.error(error);
+  showStatus(error.message, true);
+});
+
+</script>
+
+</body>
+</html>
