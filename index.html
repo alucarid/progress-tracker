@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f5f7fb">
   <meta name="description" content="Track progress towards personal goals throughout the year.">
 
-  <title>Goal Progress</title>
+  <title>Well Wishers' Wishes</title>
 
   <!-- Charting and CSV parsing libraries -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -22,7 +22,6 @@
       --muted: #718096;
       --border: #e8edf4;
       --accent: #536dfe;
-      --success: #159b76;
       --danger: #c24141;
       --shadow: 0 8px 30px rgba(31, 45, 75, 0.055);
       --radius: 16px;
@@ -68,52 +67,8 @@
       font-size: clamp(2rem, 5vw, 2.8rem);
       letter-spacing: -0.045em;
       line-height: 1.15;
-      margin: 0 0 10px;
-      font-weight: 750;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 1rem;
       margin: 0;
-    }
-
-    /* Summary cards */
-
-    .summary {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 22px;
-    }
-
-    .summary-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-      box-shadow: var(--shadow);
-      min-width: 0;
-    }
-
-    .summary-label {
-      color: var(--muted);
-      font-size: 0.82rem;
-      font-weight: 600;
-      margin-bottom: 7px;
-    }
-
-    .summary-value {
-      font-size: 1.8rem;
       font-weight: 750;
-      letter-spacing: -0.04em;
-      line-height: 1.2;
-    }
-
-    .summary-note {
-      color: var(--muted);
-      font-size: 0.78rem;
-      margin-top: 5px;
     }
 
     /* Chart panel */
@@ -127,29 +82,20 @@
     }
 
     .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
       margin-bottom: 22px;
     }
 
     h2 {
-      font-size: 1.12rem;
-      letter-spacing: -0.02em;
-      margin: 0 0 4px;
-    }
-
-    .panel-description {
-      color: var(--muted);
-      font-size: 0.84rem;
+      font-size: 1.25rem;
+      letter-spacing: -0.025em;
       margin: 0;
+      font-weight: 700;
     }
 
     .chart-wrapper {
       position: relative;
       width: 100%;
-      height: 460px;
+      height: 480px;
     }
 
     /* Status messages */
@@ -187,19 +133,6 @@
         padding-top: 32px;
       }
 
-      .summary {
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-      }
-
-      .summary-card {
-        padding: 15px;
-      }
-
-      .summary-value {
-        font-size: 1.5rem;
-      }
-
       .chart-panel {
         padding: 17px 12px;
       }
@@ -209,13 +142,7 @@
       }
 
       .chart-wrapper {
-        height: 370px;
-      }
-    }
-
-    @media (max-width: 380px) {
-      .summary {
-        grid-template-columns: 1fr;
+        height: 440px;
       }
     }
   </style>
@@ -227,48 +154,17 @@
 
     <header>
       <div class="eyebrow">Annual goals</div>
-      <h1>Well Wishes and Wants</h1>
-      <p class="subtitle" id="subtitle">
-        Progress towards our goals
-      </p>
+      <h1>Well Wishers' Wishes</h1>
     </header>
 
     <div id="status" class="status">
       Loading spreadsheet data...
     </div>
 
-    <section class="summary" aria-label="Progress summary">
-
-      <div class="summary-card">
-        <div class="summary-label">Goals tracked</div>
-        <div class="summary-value" id="goal-count">—</div>
-        <div class="summary-note">Individual goals</div>
-      </div>
-
-      <div class="summary-card">
-        <div class="summary-label">Average progress</div>
-        <div class="summary-value" id="average-progress">—</div>
-        <div class="summary-note">Across all tracked goals</div>
-      </div>
-
-      <div class="summary-card">
-        <div class="summary-label">Last updated</div>
-        <div class="summary-value" id="last-updated"
-             style="font-size: 1.25rem;">—</div>
-        <div class="summary-note">Latest recorded measurement</div>
-      </div>
-
-    </section>
-
     <section class="chart-panel">
 
       <div class="panel-header">
-        <div>
-          <h2>Progress towards goals (%)</h2>
-          <p class="panel-description">
-            Solid lines show actual progress. Dotted lines show the target trajectory.
-          </p>
-        </div>
+        <h2>Goal progress 2026</h2>
       </div>
 
       <div class="chart-wrapper">
@@ -291,7 +187,8 @@
    CONFIGURATION
    ============================================================ */
 
-const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT4iNJsJrgRh_JtqIBnTLPQXUPS0d15rAbZDF3QHX7iYZd6Oe7aBMdt7faX1ZRL3x9tbD0R7H05Ahaj/pub?gid=1922078669&single=true&output=csv";
+// Paste the published Google Sheets CSV URL here.
+const SHEET_URL = "PASTE_YOUR_CSV_URL_HERE";
 
 // Year being tracked.
 const YEAR = 2026;
@@ -300,8 +197,37 @@ const YEAR = 2026;
 // Use "DMY" for DD/MM/YYYY (UK) or "MDY" for MM/DD/YYYY.
 const DATE_ORDER = "DMY";
 
-// Refresh the browser's cached copy of the CSV on each visit.
+// Refresh the cached copy of the CSV on each visit.
 const CACHE_BUST = true;
+
+
+/* ============================================================
+   COLOUR PALETTE
+   ============================================================ */
+
+// A selection of complementary colours.
+// Each goal receives its own colour.
+const COLOURS = [
+  "#4776A8", // Muted blue
+  "#D17A55", // Terracotta
+  "#4D9B83", // Sage green
+  "#9374B5", // Soft purple
+  "#C18B43", // Warm ochre
+  "#D16B85", // Dusty rose
+  "#548FAD", // Blue teal
+  "#89964D", // Olive
+  "#7279B8", // Periwinkle
+  "#B36E59"  // Rust
+];
+
+function getColour(index) {
+  if (index < COLOURS.length) {
+    return COLOURS[index];
+  }
+
+  // Generate additional colours if there are more than ten goals.
+  return `hsl(${(index * 137.5) % 360}, 48%, 45%)`;
+}
 
 
 /* ============================================================
@@ -424,8 +350,6 @@ function formatDate(dateString) {
 
 function parseSpreadsheet(csv) {
 
-  // Papa Parse correctly handles quoted cells, commas,
-  // embedded line breaks and other CSV formatting.
   const result = Papa.parse(csv, {
     skipEmptyLines: "greedy"
   });
@@ -550,8 +474,7 @@ function createDatasets(goals, dates) {
 
   goals.forEach((goal, index) => {
 
-    // Give each goal its own consistent colour.
-    const colour = `hsl(${(index * 67 + 225) % 360}, 65%, 48%)`;
+    const colour = getColour(index);
 
     const baselineIndex = dates.indexOf(goal.baselineDate);
 
@@ -612,51 +535,6 @@ function createDatasets(goals, dates) {
 
 
 /* ============================================================
-   SUMMARY STATISTICS
-   ============================================================ */
-
-function updateSummary(goals) {
-
-  $("goal-count").textContent = goals.length;
-
-  if (goals.length === 0) {
-    $("average-progress").textContent = "—";
-    $("last-updated").textContent = "—";
-    return;
-  }
-
-  const latestProgress = goals.map(goal => {
-
-    const entries = [...goal.measurements.entries()];
-    const latest = entries[entries.length - 1];
-
-    return {
-      date: latest[0],
-      progress: calculateProgress(
-        latest[1],
-        goal.baseline,
-        goal.target
-      )
-    };
-  });
-
-  const average =
-    latestProgress.reduce((sum, item) => sum + item.progress, 0)
-    / latestProgress.length;
-
-  $("average-progress").textContent =
-    average.toFixed(1) + "%";
-
-  const latestDate = latestProgress
-    .map(item => item.date)
-    .sort()
-    .at(-1);
-
-  $("last-updated").textContent = formatDate(latestDate);
-}
-
-
-/* ============================================================
    CHART
    ============================================================ */
 
@@ -694,14 +572,14 @@ function renderChart(goals) {
       plugins: {
 
         legend: {
-          position: "bottom",
+          position: "right",
 
           labels: {
             usePointStyle: true,
             pointStyle: "line",
-            boxWidth: 24,
+            boxWidth: 28,
             boxHeight: 8,
-            padding: 18,
+            padding: 16,
             color: "#526078",
             font: {
               size: 12
@@ -725,9 +603,7 @@ function renderChart(goals) {
             title: items => {
               if (!items.length) return "";
 
-              return formatDate(
-                items[0].label
-              );
+              return formatDate(items[0].label);
             },
 
             label: context => {
@@ -768,13 +644,10 @@ function renderChart(goals) {
 
               if (!date) return "";
 
-              const monthStart =
-                date.endsWith("-01");
-
-              const yearEnd =
-                date === `${YEAR}-12-31`;
-
-              if (monthStart || yearEnd) {
+              // Label the first day of each month.
+              // December 1 is labelled normally; December 31
+              // is deliberately not given another December label.
+              if (date.endsWith("-01")) {
                 return new Date(
                   date + "T00:00:00Z"
                 ).toLocaleDateString("en-GB", {
@@ -801,7 +674,17 @@ function renderChart(goals) {
           },
 
           grid: {
-            color: "#edf0f5"
+
+            // Make the zero line more prominent.
+            color: context =>
+              context.tick.value === 0
+                ? "#8b96a8"
+                : "#edf0f5",
+
+            lineWidth: context =>
+              context.tick.value === 0
+                ? 2
+                : 1
           },
 
           ticks: {
@@ -821,8 +704,9 @@ function renderChart(goals) {
 
 async function initialise() {
 
-  $("subtitle").textContent =
-    `Our progress towards our ${YEAR} goals`;
+  // Update the chart heading to match the selected year.
+  document.querySelector(".panel-header h2").textContent =
+    `Goal progress ${YEAR}`;
 
   if (
     !SHEET_URL ||
@@ -857,7 +741,6 @@ async function initialise() {
     );
   }
 
-  updateSummary(goals);
   renderChart(goals);
 
   showStatus("");
